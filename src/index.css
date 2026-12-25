@@ -1,0 +1,116 @@
+/* Kapaat design system: "Quiet Luxury" tokens, typography, paper grain and sheet styling. */
+@import 'tailwindcss';
+
+/* Light-first editorial palette. */
+:root {
+  --canvas: #f6f3ee;
+  --card: #fdfbf7;
+  --stone: #e7e2d8;
+  --ink: #1c1917;
+  --muted: #6b645c;
+  --terracotta: #b85d3b;
+  --forest: #1f3a32;
+  --brass: #a6894b;
+  color-scheme: light;
+}
+
+/* Optional "Velvet Atelier": warm charcoal and champagne sand, no glow. */
+:root[data-theme='velvet'] {
+  --canvas: #141210;
+  --card: #1d1a17;
+  --stone: #35302a;
+  --ink: #eae3d5;
+  --muted: #a89f90;
+  --terracotta: #d07a58;
+  --forest: #8fb3a5;
+  --brass: #bfa366;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-card: var(--card);
+  --color-stone: var(--stone);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-terracotta: var(--terracotta);
+  --color-forest: var(--forest);
+  --color-brass: var(--brass);
+  /* Devanagari sits in both stacks so Hindi glyphs never fall back to a system face. */
+  --font-serif: 'Cormorant Garamond', 'Noto Sans Devanagari', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+  --font-devanagari: 'Noto Sans Devanagari', sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--canvas);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+
+  /* 2% paper grain: a fixed SVG noise layer that never intercepts touches. */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    pointer-events: none;
+    opacity: 0.02;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  }
+
+  a:focus-visible,
+  button:focus-visible {
+    outline: 2px solid var(--terracotta);
+    outline-offset: 2px;
+  }
+
+  /* Freeze the page behind an open sheet. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+}
+
+/* Bottom sheet built on the native modal dialog. */
+.sheet {
+  margin: auto auto 0;
+  width: min(100%, 32rem);
+  max-width: 100%;
+  max-height: 88dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  border: 1px solid var(--stone);
+  border-bottom: 0;
+  border-radius: 1.75rem 1.75rem 0 0;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.sheet::backdrop {
+  background: rgb(28 25 23 / 0.45);
+}
+
+.sheet[open] {
+  animation: sheet-rise 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes sheet-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet[open] {
+    animation: none;
+  }
+}
