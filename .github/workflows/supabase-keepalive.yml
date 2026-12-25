@@ -28,9 +28,13 @@ jobs:
             exit 1
           fi
           base_url="${SUPABASE_URL%/}"
-          status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+          status=$(curl --silent --show-error --output /tmp/resp.txt --write-out '%{http_code}' \
             --retry 3 --retry-delay 10 --max-time 20 \
             -H "apikey: $SUPABASE_ANON_KEY" \
             "$base_url/rest/v1/rpc/keepalive")
           echo "Supabase answered HTTP $status"
-          test "$status" = "200"
+          if [ "$status" != "200" ]; then
+            cat /tmp/resp.txt
+            echo ""
+            exit 1
+          fi

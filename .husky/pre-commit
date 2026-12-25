@@ -1,0 +1,36 @@
+#!/usr/bin/env sh
+
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+CYAN='\033[0;36m'
+BOLD='\033[1m'
+RESET='\033[0m'
+
+fail() {
+  printf "\n${RED}${BOLD}✖ COMMIT BLOCKED: %s failed.${RESET}\n" "$1"
+  printf "${RED}Fix the red errors above and try committing again.${RESET}\n\n"
+  exit 1
+}
+
+printf "\n${CYAN}${BOLD}━━━ KAPAAT PRE-COMMIT PIPELINE ━━━${RESET}\n"
+
+printf "${YELLOW}[1/4] Checking staged files for .env leaks...${RESET}\n"
+if git diff --cached --name-only | grep -E '(^|/)\.env($|\.[^.]+$)' | grep -v '\.env\.example$'; then
+  fail "Secret leak check (.env file is staged)"
+fi
+printf "${GREEN}✓ Staged files clean${RESET}\n\n"
+
+printf "${YELLOW}[2/4] TypeScript strict check (tsc --noEmit)...${RESET}\n"
+npx tsc --noEmit || fail "TypeScript check"
+printf "${GREEN}✓ Zero type errors${RESET}\n\n"
+
+printf "${YELLOW}[3/4] Running Vitest suite & TSDoc audit...${RESET}\n"
+npm test || fail "Unit & docs tests"
+printf "${GREEN}✓ All tests passed${RESET}\n\n"
+
+printf "${YELLOW}[4/4] Verifying production build (vite build)...${RESET}\n"
+npm run build || fail "Production build"
+printf "${GREEN}✓ Build clean${RESET}\n\n"
+
+printf "${GREEN}${BOLD}━━━ ALL 4 GATES GREEN — COMMITTING ━━━${RESET}\n\n"
