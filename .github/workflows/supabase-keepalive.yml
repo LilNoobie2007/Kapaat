@@ -1,9 +1,9 @@
 # Keeps the free Supabase project awake: it auto-pauses after 7 days without activity.
-# Runs every 4 days (and on demand) and reads one row through the public REST API.
+# Runs every 4 days (and on demand) and calls public.keepalive() through PostgREST.
 #
 # SETUP (GitHub repo -> Settings -> Secrets and variables -> Actions -> New repository secret):
-#   SUPABASE_URL       e.g. https://abcdxyz.supabase.co
-#   SUPABASE_ANON_KEY  the project's anon (public) key. Never use the service_role key here.
+#   SUPABASE_URL       e.g. https://abcdxyz.supabase.co (no trailing slash, no /rest/v1)
+#   SUPABASE_ANON_KEY  the project's anon/publishable public key. Never use service_role here.
 name: supabase-keepalive
 
 on:
@@ -27,12 +27,10 @@ jobs:
             echo "Add the SUPABASE_URL and SUPABASE_ANON_KEY repository secrets." >&2
             exit 1
           fi
-          # Row level security returns an empty list to an anonymous caller, which is fine:
-          # the request still reaches Postgres, and that counts as activity.
+          base_url="${SUPABASE_URL%/}"
           status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
             --retry 3 --retry-delay 10 --max-time 20 \
             -H "apikey: $SUPABASE_ANON_KEY" \
-            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
-            "$SUPABASE_URL/rest/v1/profiles?select=id&limit=1")
+            "$base_url/rest/v1/rpc/keepalive")
           echo "Supabase answered HTTP $status"
           test "$status" = "200"
