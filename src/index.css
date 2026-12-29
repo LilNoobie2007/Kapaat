@@ -56,6 +56,12 @@
     overscroll-behavior-y: none;
   }
 
+  button,
+  nav {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
   /* 2% paper grain: a fixed SVG noise layer that never intercepts touches. */
   body::after {
     content: '';
@@ -77,6 +83,15 @@
   html:has(dialog[open]) {
     overflow: hidden;
   }
+}
+
+/* Hide scrollbars on horizontal chip shelves while keeping touch/trackpad scroll. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Bottom sheet built on the native modal dialog. */

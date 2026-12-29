@@ -133,60 +133,69 @@ export function ClosetView({ closet, onStylePiece, wearRows }: { closet: ClosetA
           }}
         />
       ) : (
-      <>
-      <FilterBar filters={filters} onChange={setFilters} families={families} washCount={inWash} />
+        <>
+          <FilterBar filters={filters} onChange={setFilters} families={families} washCount={inWash} />
 
-      <div className="mb-4 flex min-h-11 items-center justify-between gap-3">
-        <p role="status" className="text-sm text-muted">
-          {isFiltering(filters) ? `${visible.length} of ${garments.length} pieces` : `${garments.length} ${garments.length === 1 ? 'piece' : 'pieces'}`}
-        </p>
-        {inWash > 0 && (
-          <button type="button" onClick={() => void laundryDone()} className="min-h-11 rounded-full border border-brass px-5 text-sm tracking-wide text-brass">
-            Laundry done · {inWash}
-          </button>
-        )}
-      </div>
+          <div className="mb-4 flex min-h-11 items-center justify-between gap-3">
+            <p role="status" className="text-sm text-muted">
+              {isFiltering(filters) ? `${visible.length} of ${garments.length} pieces` : `${garments.length} ${garments.length === 1 ? 'piece' : 'pieces'}`}
+            </p>
+            {inWash > 0 && (
+              <button type="button" onClick={() => void laundryDone()} className="min-h-11 rounded-full border border-brass px-5 text-sm tracking-wide text-brass">
+                Laundry done · {inWash}
+              </button>
+            )}
+          </div>
 
-      {notice && (
-        <p role="alert" className="mb-4 text-sm text-terracotta">
-          {notice}
-        </p>
+          {notice && (
+            <p role="alert" className="mb-4 text-sm text-terracotta">
+              {notice}
+            </p>
+          )}
+
+          {visible.length === 0 ? (
+            <section className="rounded-3xl border border-stone bg-card px-8 py-12 text-center">
+              <h2 className="font-serif text-2xl">Nothing quite matches</h2>
+              <p className="mx-auto mt-3 max-w-xs text-sm text-muted">Loosen a filter and your pieces will come back into view.</p>
+              <button type="button" onClick={() => setFilters(DEFAULT_FILTERS)} className="mt-6 min-h-12 rounded-full border border-ink px-7 text-sm font-medium tracking-wide">
+                Show everything
+              </button>
+            </section>
+          ) : (
+            <ul className="columns-2 gap-3">
+              {visible.map((garment) => (
+                <GarmentCard
+                  key={garment.id}
+                  garment={garment}
+                  onOpen={() => setOpenId(garment.id)}
+                  onToggleWash={() => closet.toggleWash(garment.id)}
+                />
+              ))}
+            </ul>
+          )}
+
+          {undo && (
+            <div role="status" className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-sm items-center justify-between gap-4 rounded-full bg-ink px-5 py-2 text-sm text-canvas">
+              <span>Fresh and ready to wear.</span>
+              <button type="button" onClick={() => void undoLaundry()} className="min-h-11 px-2 font-medium text-brass">
+                Undo
+              </button>
+            </div>
+          )}
+        </>
       )}
 
-      {visible.length === 0 ? (
-        <section className="rounded-3xl border border-stone bg-card px-8 py-12 text-center">
-          <h2 className="font-serif text-2xl">Nothing quite matches</h2>
-          <p className="mx-auto mt-3 max-w-xs text-sm text-muted">Loosen a filter and your pieces will come back into view.</p>
-          <button type="button" onClick={() => setFilters(DEFAULT_FILTERS)} className="mt-6 min-h-12 rounded-full border border-ink px-7 text-sm font-medium tracking-wide">
-            Show everything
-          </button>
-        </section>
-      ) : (
-        <ul className="columns-2 gap-3">
-          {visible.map((garment) => (
-            <GarmentCard
-              key={garment.id}
-              garment={garment}
-              onOpen={() => setOpenId(garment.id)}
-              onToggleWash={() => closet.toggleWash(garment.id)}
-            />
-          ))}
-        </ul>
-      )}
-
-      {undo && (
-        <div role="status" className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-sm items-center justify-between gap-4 rounded-full bg-ink px-5 py-2 text-sm text-canvas">
-          <span>Fresh and ready to wear.</span>
-          <button type="button" onClick={() => void undoLaundry()} className="min-h-11 px-2 font-medium text-brass">
-            Undo
-          </button>
-        </div>
-      )}
-
-      </>
-      )}
-
-      <GarmentSheet garment={opened} onUpdate={closet.update} onDelete={closet.remove} onStyle={(garment) => { setOpenId(null); onStylePiece(garment.id); }} onClose={() => setOpenId(null)} />
+      <GarmentSheet
+        garment={opened}
+        onUpdate={closet.update}
+        onDelete={closet.remove}
+        onToggleWash={(garment) => closet.toggleWash(garment.id)}
+        onStyle={(garment) => {
+          setOpenId(null);
+          onStylePiece(garment.id);
+        }}
+        onClose={() => setOpenId(null)}
+      />
     </>
   );
 }

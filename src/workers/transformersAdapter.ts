@@ -62,16 +62,17 @@ export interface Tagger {
 
 // Narrow structural views of the library objects we use, cast once at the boundary.
 interface TensorLike {
-  mul(factor: number): TensorLike;
+  data: ArrayLike<number>;
+  dims: readonly number[];
   to(dtype: string): TensorLike;
 }
 interface MaskImage {
   data: ArrayLike<number>;
   channels: number;
+  resize(width: number, height: number): Promise<MaskImage>;
 }
 interface RawImageCtor {
-  new (data: Uint8ClampedArray, width: number, height: number, channels: number): object;
-  fromTensor(tensor: TensorLike): { resize(width: number, height: number): Promise<MaskImage> };
+  new (data: Uint8ClampedArray, width: number, height: number, channels: number): MaskImage;
 }
 interface Loader {
   from_pretrained(id: string, options: object): Promise<unknown>;
@@ -148,7 +149,17 @@ async function buildSegmenter(name: StudioModel, backend: StudioBackend): Promis
       const { output } = await model({ input: pixel_values });
       const first = output[0];
       if (!first) throw new Error('KAPAAT_NO_MODEL');
-      const mask = await Raw.fromTensor(first.mul(255).to('uint8')).resize(width, height);
+      // Clamp quantized float output to [0, 1] before converting to bytes:
+      // `.to('uint8')` wraps values >1.0 to 0 (pinholes) and <0.0 to 255 (halo dust).
+      const cpu = first.to('float32');
+      const maskH = cpu.dims[cpu.dims.length - 2] ?? height;
+      const maskW = cpu.dims[cpu.dims.length - 1] ?? width;
+      const clamped = new Uint8ClampedArray(maskW * maskH);
+      for (let i = 0; i < clamped.length; i++) {
+        const value = cpu.data[i] ?? 0;
+        clamped[i] = Math.round(Math.min(1, Math.max(0, value)) * 255);
+      }
+      const mask = await new Raw(clamped, maskW, maskH, 1).resize(width, height);
       // The mask should be single-channel; if not, take the first channel of each pixel.
       const out = new Uint8ClampedArray(width * height);
       for (let i = 0; i < out.length; i++) out[i] = mask.data[i * mask.channels] ?? 0;

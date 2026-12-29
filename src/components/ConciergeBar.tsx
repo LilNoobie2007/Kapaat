@@ -73,7 +73,7 @@ export function ConciergeBar({ tone, reply, onSubmit }: { tone: ToneId; reply: s
           {voice.error}
         </p>
       )}
-      <ul className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
+      <ul className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
         {quickChips(tone).map((chip) => (
           <li key={chip.id} className="shrink-0">
             <button type="button" onClick={() => onSubmit(chip.label)} className="min-h-11 rounded-full border border-stone bg-card px-4 text-sm whitespace-nowrap">

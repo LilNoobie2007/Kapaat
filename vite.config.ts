@@ -22,11 +22,13 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png', 'icon.svg'],
       manifest: {
+        id: '/',
         name: 'Kapaat · Your Private Atelier',
         short_name: 'Kapaat',
         description: 'Your Private Atelier',
         lang: 'en-IN',
         start_url: '/',
+        scope: '/',
         display: 'standalone',
         orientation: 'portrait',
         background_color: '#F6F3EE',

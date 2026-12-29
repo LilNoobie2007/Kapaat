@@ -1,7 +1,7 @@
 /**
  * Pixel-level helpers for turning a raw cutout into a studio-quality garment image:
- * mask-to-alpha, auto-crop, micro-contrast lift and resize maths. No dependencies;
- * everything works on plain RGBA arrays so it is testable and worker-safe.
+ * mask cleanup, mask-to-alpha, auto-crop, micro-contrast lift and resize maths. No
+ * dependencies; everything works on plain RGBA arrays so it is testable and worker-safe.
  */
 
 /**
@@ -18,6 +18,131 @@ export interface Bounds {
   width: number;
   /** Height in pixels. */
   height: number;
+}
+
+/**
+ * Removes tiny detached background specks and fills tiny interior pinholes in a mask.
+ *
+ * @param mask - One byte per pixel, 0 (background) to 255 (garment); modified in place.
+ * @param width - Image width in pixels.
+ * @param height - Image height in pixels.
+ * @returns The cleaned `mask` array, for chaining.
+ * @remarks Keeps any foreground island that is at least 1.5% of the largest piece (so a
+ * pair of shoes both survive) while wiping stray halo specks. Only fills transparent
+ * pockets completely trapped inside the garment and smaller than 0.5% of its area, so
+ * genuine gaps between sleeves or trouser legs stay cut out.
+ */
+export function cleanMask(
+  mask: Uint8ClampedArray,
+  width: number,
+  height: number,
+): Uint8ClampedArray {
+  const total = width * height;
+  if (total === 0 || mask.length < total) return mask;
+
+  // Pass 1: label 4-connected foreground islands and drop tiny detached dust specks.
+  const labels = new Int32Array(total);
+  const queue = new Int32Array(total);
+  const sizes: number[] = [0];
+  let largest = 0;
+
+  for (let start = 0; start < total; start++) {
+    if (labels[start] !== 0 || (mask[start] ?? 0) < 32) continue;
+    const id = sizes.length;
+    let head = 0;
+    let tail = 0;
+    queue[tail++] = start;
+    labels[start] = id;
+
+    while (head < tail) {
+      const idx = queue[head++] ?? 0;
+      const x = idx % width;
+      const y = (idx - x) / width;
+      if (x > 0 && labels[idx - 1] === 0 && (mask[idx - 1] ?? 0) >= 32) {
+        labels[idx - 1] = id;
+        queue[tail++] = idx - 1;
+      }
+      if (x + 1 < width && labels[idx + 1] === 0 && (mask[idx + 1] ?? 0) >= 32) {
+        labels[idx + 1] = id;
+        queue[tail++] = idx + 1;
+      }
+      if (y > 0 && labels[idx - width] === 0 && (mask[idx - width] ?? 0) >= 32) {
+        labels[idx - width] = id;
+        queue[tail++] = idx - width;
+      }
+      if (y + 1 < height && labels[idx + width] === 0 && (mask[idx + width] ?? 0) >= 32) {
+        labels[idx + width] = id;
+        queue[tail++] = idx + width;
+      }
+    }
+
+    sizes.push(tail);
+    if (tail > largest) largest = tail;
+  }
+
+  const minIsland = Math.max(24, Math.floor(largest * 0.015));
+  for (let i = 0; i < total; i++) {
+    const id = labels[i] ?? 0;
+    if (id > 0 && (sizes[id] ?? 0) < minIsland) mask[i] = 0;
+  }
+
+  // Pass 2: flood-fill background from the image border, then fill tiny trapped pinholes.
+  const visited = new Uint8Array(total);
+  let head = 0;
+  let tail = 0;
+  const pushBg = (idx: number): void => {
+    if (visited[idx] === 0 && (mask[idx] ?? 0) < 128) {
+      visited[idx] = 1;
+      queue[tail++] = idx;
+    }
+  };
+
+  for (let x = 0; x < width; x++) {
+    pushBg(x);
+    pushBg((height - 1) * width + x);
+  }
+  for (let y = 1; y < height - 1; y++) {
+    pushBg(y * width);
+    pushBg(y * width + width - 1);
+  }
+
+  while (head < tail) {
+    const idx = queue[head++] ?? 0;
+    const x = idx % width;
+    const y = (idx - x) / width;
+    if (x > 0) pushBg(idx - 1);
+    if (x + 1 < width) pushBg(idx + 1);
+    if (y > 0) pushBg(idx - width);
+    if (y + 1 < height) pushBg(idx + width);
+  }
+
+  const maxHole = Math.max(32, Math.floor(largest * 0.005));
+  for (let start = 0; start < total; start++) {
+    if (visited[start] !== 0 || (mask[start] ?? 0) >= 128) continue;
+    head = 0;
+    tail = 0;
+    visited[start] = 1;
+    queue[tail++] = start;
+
+    while (head < tail) {
+      const idx = queue[head++] ?? 0;
+      const x = idx % width;
+      const y = (idx - x) / width;
+      if (x > 0) pushBg(idx - 1);
+      if (x + 1 < width) pushBg(idx + 1);
+      if (y > 0) pushBg(idx - width);
+      if (y + 1 < height) pushBg(idx + width);
+    }
+
+    if (tail <= maxHole) {
+      for (let k = 0; k < tail; k++) {
+        const idx = queue[k] ?? 0;
+        mask[idx] = 255;
+      }
+    }
+  }
+
+  return mask;
 }
 
 /**

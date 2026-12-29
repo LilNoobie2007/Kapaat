@@ -1,5 +1,5 @@
 /**
- * Garment detail bottom sheet: view, edit and delete one piece.
+ * Garment detail bottom sheet: view, edit, toggle laundry and delete one piece.
  * Depends on React, the form logic, the cached-image hook and the taxonomy.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -49,6 +49,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
  * @param props.onUpdate - Saves a patch.
  * @param props.onDelete - Deletes the piece.
  * @param props.onStyle - Starts Style This Piece for this garment.
+ * @param props.onToggleWash - Optional callback to toggle the piece in or out of the wash.
  * @param props.onClose - Closes the sheet.
  * @returns The editing form.
  */
@@ -57,10 +58,12 @@ function SheetBody({
   onUpdate,
   onDelete,
   onStyle,
+  onToggleWash,
   onClose,
 }: {
   garment: Garment;
   onStyle: (garment: Garment) => void;
+  onToggleWash?: (garment: Garment) => void;
   onUpdate: (id: string, patch: GarmentPatch) => Promise<Outcome<Garment>>;
   onDelete: (garment: Garment) => Promise<Outcome>;
   onClose: () => void;
@@ -115,14 +118,45 @@ function SheetBody({
       </h2>
       <div ref={ref} className="relative mx-auto mt-5 aspect-[4/5] w-3/4 max-w-64">
         <span aria-hidden="true" className="absolute inset-x-[14%] bottom-[2%] h-[6%] rounded-[50%] bg-ink/25 blur-md" />
-        {state.status === 'ready' && <img src={state.url} alt="" className="relative size-full object-contain" />}
+        {state.status === 'ready' && (
+          <img
+            src={state.url}
+            alt=""
+            className={`relative size-full object-contain transition-opacity ${garment.in_wash ? 'opacity-50' : ''}`}
+          />
+        )}
       </div>
 
-      {!garment.in_wash && (
-        <button type="button" onClick={() => onStyle(garment)} className="mx-auto mt-5 flex min-h-12 w-full items-center justify-center rounded-full border border-brass text-sm font-medium tracking-wide text-brass">
-          Style this piece
-        </button>
-      )}
+      <div className="mt-5 flex flex-col gap-2.5">
+        {!garment.in_wash && (
+          <button
+            type="button"
+            onClick={() => onStyle(garment)}
+            className="flex min-h-12 w-full items-center justify-center rounded-full border border-brass text-sm font-medium tracking-wide text-brass"
+          >
+            Style this piece
+          </button>
+        )}
+
+        {onToggleWash && (
+          <button
+            type="button"
+            onClick={() => onToggleWash(garment)}
+            aria-pressed={garment.in_wash}
+            className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-full border text-sm font-medium tracking-wide ${
+              garment.in_wash
+                ? 'border-brass bg-brass/10 text-brass'
+                : 'border-stone bg-canvas text-ink'
+            }`}
+          >
+            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 8h14l-1.2 11a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9L5 8Z" />
+              <path d="M8 8c0-2.2 1.8-4 4-4s4 1.8 4 4" />
+            </svg>
+            {garment.in_wash ? 'Mark as clean (Laundry done)' : 'Put in wash'}
+          </button>
+        )}
+      </div>
 
       <div className="mt-6 space-y-6">
         <div>
@@ -283,6 +317,7 @@ function SheetBody({
  * @param props.onUpdate - Saves a patch to the piece.
  * @param props.onDelete - Deletes the piece from the database, Storage and the local cache.
  * @param props.onStyle - Called when the member taps "Style this piece".
+ * @param props.onToggleWash - Optional callback to flip the piece in or out of the wash.
  * @param props.onClose - Called after the sheet is dismissed by any route.
  * @returns A native modal dialog.
  * @remarks `showModal()` provides focus trapping and Escape dismissal. The form is keyed by
@@ -293,10 +328,12 @@ export function GarmentSheet({
   onUpdate,
   onDelete,
   onStyle,
+  onToggleWash,
   onClose,
 }: {
   garment: Garment | null;
   onStyle: (garment: Garment) => void;
+  onToggleWash?: (garment: Garment) => void;
   onUpdate: (id: string, patch: GarmentPatch) => Promise<Outcome<Garment>>;
   onDelete: (garment: Garment) => Promise<Outcome>;
   onClose: () => void;
@@ -335,6 +372,7 @@ export function GarmentSheet({
           onUpdate={onUpdate}
           onDelete={onDelete}
           onStyle={onStyle}
+          onToggleWash={onToggleWash}
           onClose={() => ref.current?.close()}
         />
       )}

@@ -3,7 +3,7 @@
  * the returning-member sign-in. Depends on the auth helpers, input helpers, tone
  * list and shared form components.
  */
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Field } from '../components/Field';
 import {
   requestSigninCode,
@@ -16,7 +16,16 @@ import { TONES, type Profile, type ToneId } from '../types/profile';
 
 const BUTTON =
   'mt-6 min-h-12 w-full rounded-full bg-ink text-sm font-medium tracking-wide text-canvas disabled:opacity-50';
+const SECONDARY_BUTTON =
+  'mt-3 min-h-11 w-full rounded-full border border-stone bg-card text-sm font-medium tracking-wide text-ink disabled:opacity-50';
 const LINK = 'mt-4 min-h-12 w-full text-sm text-muted underline underline-offset-4';
+const RESEND_SECONDS = 30;
+
+/** Pulls a 6-to-8 digit code out of pasted text (e.g. a full email subject line). */
+function extractOtpFromText(raw: string): string {
+  const match = /\b(\d{6,8})\b/.exec(raw);
+  return match?.[1] ?? raw;
+}
 
 /**
  * Shared frame: progress bars, serif title, intro and body.
@@ -87,8 +96,18 @@ function InvitationStep() {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
   const joining = mode === 'join';
+
+  useEffect(() => {
+    if (phase !== 'code' || cooldown <= 0) return;
+    const id = window.setInterval(() => {
+      setCooldown((seconds) => (seconds > 1 ? seconds - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [phase, cooldown]);
 
   const send = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
@@ -96,22 +115,70 @@ function InvitationStep() {
     if (!isValidEmail(email)) return setError('Please enter a valid email address.');
     setBusy(true);
     setError('');
+    setNotice('');
     const result = joining ? await requestSignupCode(email, invite) : await requestSigninCode(email);
     setBusy(false);
-    if (result.ok) setPhase('code');
-    else setError(result.message);
+    if (result.ok) {
+      setPhase('code');
+      setCooldown(RESEND_SECONDS);
+    } else {
+      setError(result.message);
+    }
   };
 
-  const verify = async (event: FormEvent): Promise<void> => {
-    event.preventDefault();
-    if (!isValidOtp(code)) return setError('Please enter the code from your email.');
+  const resend = async (): Promise<void> => {
+    if (busy || cooldown > 0) return;
     setBusy(true);
     setError('');
-    const result = await verifyEmailCode(email, code);
+    setNotice('');
+    const result = joining ? await requestSignupCode(email, invite) : await requestSigninCode(email);
+    setBusy(false);
+    if (result.ok) {
+      setCooldown(RESEND_SECONDS);
+      setNotice('A fresh code is on its way.');
+    } else {
+      setError(result.message);
+    }
+  };
+
+  const submitCode = async (rawCode: string): Promise<void> => {
+    if (!isValidOtp(rawCode)) return setError('Please enter the code from your email.');
+    setBusy(true);
+    setError('');
+    setNotice('');
+    const result = await verifyEmailCode(email, rawCode);
     // On success the session hook takes over, so there is nothing more to do here.
     if (!result.ok) {
       setBusy(false);
       setError(result.message);
+    }
+  };
+
+  const verify = async (event: FormEvent): Promise<void> => {
+    event.preventDefault();
+    await submitCode(code);
+  };
+
+  const pasteFromClipboard = async (): Promise<void> => {
+    setError('');
+    setNotice('');
+    if (!navigator.clipboard?.readText) {
+      setError('Tap the code box and paste directly from your keyboard.');
+      return;
+    }
+    try {
+      const text = await navigator.clipboard.readText();
+      const extracted = extractOtpFromText(text).trim();
+      if (!extracted) {
+        setError('Your clipboard looks empty. Copy the 6-digit code from your email first.');
+        return;
+      }
+      setCode(extracted);
+      if (isValidOtp(extracted)) {
+        await submitCode(extracted);
+      }
+    } catch {
+      setError('Clipboard access was blocked — tap the code box and paste directly.');
     }
   };
 
@@ -120,18 +187,31 @@ function InvitationStep() {
       <Frame
         step={joining ? 1 : 0}
         title="Check your email"
-        intro={`We sent a code to ${email.trim()}. Enter it below to step inside.`}
+        intro={`We sent a 6-digit code to ${email.trim()}. Enter or paste it below to step inside.`}
       >
         <form onSubmit={verify} noValidate>
           <Field
             label="Your code"
             value={code}
-            onChange={(e) => setCode(e.target.value)}
+            onChange={(e) => setCode(extractOtpFromText(e.target.value))}
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={10}
             autoFocus
           />
+          <button
+            type="button"
+            className={SECONDARY_BUTTON}
+            onClick={() => void pasteFromClipboard()}
+            disabled={busy}
+          >
+            Paste code from clipboard
+          </button>
+          {notice && (
+            <p role="status" className="mt-4 text-sm text-forest">
+              {notice}
+            </p>
+          )}
           <ErrorLine message={error} />
           <button className={BUTTON} disabled={busy}>
             {busy ? 'One moment…' : 'Enter the atelier'}
@@ -140,10 +220,20 @@ function InvitationStep() {
         <button
           type="button"
           className={LINK}
+          disabled={busy || cooldown > 0}
+          onClick={() => void resend()}
+        >
+          {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
+        </button>
+        <button
+          type="button"
+          className={LINK.replace('mt-4', 'mt-1')}
           onClick={() => {
             setPhase('details');
             setCode('');
             setError('');
+            setNotice('');
+            setCooldown(0);
           }}
         >
           Use a different email

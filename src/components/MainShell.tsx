@@ -2,7 +2,7 @@
  * The signed-in, onboarded app: active tab above the persistent dock. Owns state that
  * must outlive tab changes (the closet and the Studio import queue) and starts the quiet model
  * preload. Also holds the weather, wear history and Style This Piece choice so they
- * outlive tab changes. Depends on the tab hook, queue hooks, dock and the five views.
+ * outlive tab changes. Depends on the tab hook, queue hooks, dock, install banner and the five views.
  */
 import { useState } from 'react';
 import { useCloset } from '../hooks/useCloset';
@@ -20,6 +20,7 @@ import { StudioView } from '../views/StudioView';
 import { TodayView } from '../views/TodayView';
 import { TripsView } from '../views/TripsView';
 import { BottomDock } from './BottomDock';
+import { InstallBanner } from './InstallBanner';
 
 /**
  * Main application shell.
@@ -62,8 +63,17 @@ export function MainShell({
   return (
     <>
       <main className="mx-auto flex min-h-dvh max-w-lg flex-col px-4 pb-[calc(4rem+env(safe-area-inset-bottom))]">
+        <InstallBanner />
         {tab === 'today' && (
-          <TodayView profile={profile} closet={closet} weather={weather} wearLog={wearLog} lockedId={lockedId} onClearLock={() => setLockedId(null)} onStylePiece={stylePiece} />
+          <TodayView
+            profile={profile}
+            closet={closet}
+            weather={weather}
+            wearLog={wearLog}
+            lockedId={lockedId}
+            onClearLock={() => setLockedId(null)}
+            onStylePiece={stylePiece}
+          />
         )}
         {tab === 'closet' && <ClosetView closet={closet} onStylePiece={stylePiece} wearRows={wearLog.rows} />}
         {tab === 'studio' && <StudioView queue={queue} />}

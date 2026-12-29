@@ -1,13 +1,14 @@
 /**
  * Web Worker that turns a garment photograph into a studio cutout: decode, background
- * removal, auto-crop, micro-contrast, colour DNA, zero-shot tags and dual WebP encode.
- * All heavy vision work happens here, off the main thread. Depends on the adapter,
- * encoder, pure image/colour modules and the message protocol.
+ * removal, mask cleanup, auto-crop, micro-contrast, colour DNA, zero-shot tags and dual
+ * WebP encode. All heavy vision work happens here, off the main thread. Depends on the
+ * adapter, encoder, pure image/colour modules and the message protocol.
  */
 import { extractColorDna } from '../lib/colorDna';
 import { CATEGORY_PROMPTS, FABRIC_PROMPTS, rankLabels } from '../lib/garmentLabels';
 import {
   applyMaskAsAlpha,
+  cleanMask,
   cropRgba,
   findOpaqueBounds,
   fitWithin,
@@ -103,7 +104,11 @@ async function processPhoto(id: string, file: Blob): Promise<StudioResult> {
 
   stage('cutting');
   const segmenter = await getSegmenter();
-  const mask = await segmenter.run(photo.rgba, photo.width, photo.height);
+  const mask = cleanMask(
+    await segmenter.run(photo.rgba, photo.width, photo.height),
+    photo.width,
+    photo.height,
+  );
   applyMaskAsAlpha(photo.rgba, mask);
 
   stage('polishing');
