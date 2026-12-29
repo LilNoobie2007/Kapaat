@@ -1,7 +1,8 @@
 /**
  * Root shell: gates the app behind invite-only onboarding, then hands over to the main
- * shell. Depends on the session and theme hooks, onboarding, status screens and MainShell.
+ * shell. Depends on the session and theme hooks, onboarding, install banner, status screens and MainShell.
  */
+import { InstallBanner } from './components/InstallBanner';
 import { MainShell } from './components/MainShell';
 import { OfflineBanner } from './components/OfflineBanner';
 import { StatusScreen } from './components/StatusScreen';
@@ -14,7 +15,7 @@ import { OnboardingView } from './views/OnboardingView';
 /**
  * The Kapaat application.
  *
- * @returns The offline banner above a calm status screen, onboarding, or the main app depending on the session.
+ * @returns The offline banner and install card above a calm status screen, onboarding, or the main app.
  * @remarks The invite gate itself lives in the database; this component only decides
  * which screen to show. Signing out also clears the local image cache so a shared phone
  * never keeps another member's garments.
@@ -23,6 +24,7 @@ export function App() {
   return (
     <>
       <OfflineBanner />
+      <InstallBanner />
       <Screens />
     </>
   );

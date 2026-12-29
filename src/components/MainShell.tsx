@@ -24,7 +24,6 @@ import { TodayView } from '../views/TodayView';
 import { TripsView } from '../views/TripsView';
 import { AtelierTour, hasCompletedTour, markTourCompleted, type TourMode } from './AtelierTour';
 import { BottomDock } from './BottomDock';
-import { InstallBanner } from './InstallBanner';
 import { NotificationSheet } from './NotificationSheet';
 import { PermissionGate } from './PermissionGate';
 
@@ -137,7 +136,6 @@ export function MainShell({
   return (
     <>
       <main className="mx-auto flex min-h-dvh max-w-lg flex-col px-4 pb-[calc(4.5rem+env(safe-area-inset-bottom))]">
-        <InstallBanner />
         {tab === 'today' && (
           <TodayView
             profile={profile}
