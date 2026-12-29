@@ -51,9 +51,6 @@ function Thumb({ garment }: { garment: Garment }) {
  * @param props.closet - The closet, which the capsule is chosen from.
  * @param props.tone - The member's tone (language of the packing essentials).
  * @returns The planner, the working trip and the saved trips.
- * @remarks Days beyond the 14-day forecast are planned from the last forecast day and marked
- * "estimated". A concierge request such as "Goa 3 din" arrives through sessionStorage and
- * pre-fills the city and length. Checklist ticks save as they are made.
  */
 export function TripsView({ userId, closet, tone }: { userId: string; closet: ClosetApi; tone: ToneId }) {
   const today = mumbaiDay();
@@ -148,51 +145,53 @@ export function TripsView({ userId, closet, tone }: { userId: string; closet: Cl
     <>
       <ViewHeader eyebrow="Pack lightly" title="Trips" />
 
-      {closet.garments.length === 0 ? (
-        <EmptyState icon="trips" title="Where to next?" body="Once a few pieces are home in your closet, Jaipur, Goa or a wedding in Udaipur can be packed here in a few taps." action={{ label: 'Step into the studio', to: 'studio' }} />
-      ) : (
-        <section aria-label="Plan a trip" className="rounded-3xl border border-stone bg-card p-5">
-          <h2 className="font-serif text-2xl">Where to next?</h2>
-          <ul className="-mx-1 mt-3 flex flex-wrap gap-2">
-            {INDIA_CITIES.map((c) => (
-              <li key={c.name}>
-                <button type="button" aria-pressed={place.name === c.name} onClick={() => setPlace(c)} className={`min-h-11 rounded-full border px-4 text-sm ${place.name === c.name ? 'border-ink bg-ink text-canvas' : 'border-stone bg-canvas'}`}>
-                  {c.name}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <label className="mt-4 block text-xs font-medium tracking-[0.18em] text-muted uppercase">
-            Another city
-            <input value={custom} onChange={(e) => void search(e.target.value)} placeholder="Pune, Kochi, Rishikesh…" className="mt-2 min-h-12 w-full rounded-full border border-stone bg-canvas px-5 text-base font-normal tracking-normal text-ink normal-case outline-none focus:border-ink" />
-          </label>
-          {found.length > 0 && (
-            <ul className="mt-2 divide-y divide-stone rounded-2xl border border-stone bg-canvas">
-              {found.map((c) => (
-                <li key={`${c.latitude},${c.longitude}`}>
-                  <button type="button" onClick={() => { setPlace(c); setFound([]); setCustom(''); }} className="min-h-11 w-full px-4 text-left text-sm">
+      <div data-tour="trips-planner">
+        {closet.garments.length === 0 ? (
+          <EmptyState icon="trips" title="Where to next?" body="Once a few pieces are home in your closet, Jaipur, Goa or a wedding in Udaipur can be packed here in a few taps." action={{ label: 'Step into the studio', to: 'studio' }} />
+        ) : (
+          <section aria-label="Plan a trip" className="rounded-3xl border border-stone bg-card p-5">
+            <h2 className="font-serif text-2xl">Where to next?</h2>
+            <ul className="-mx-1 mt-3 flex flex-wrap gap-2">
+              {INDIA_CITIES.map((c) => (
+                <li key={c.name}>
+                  <button type="button" aria-pressed={place.name === c.name} onClick={() => setPlace(c)} className={`min-h-11 rounded-full border px-4 text-sm ${place.name === c.name ? 'border-ink bg-ink text-canvas' : 'border-stone bg-canvas'}`}>
                     {c.name}
                   </button>
                 </li>
               ))}
             </ul>
-          )}
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <label className="text-xs font-medium tracking-[0.18em] text-muted uppercase">
-              From
-              <input type="date" value={start} onChange={(e) => { setStart(e.target.value); if (e.target.value > end) setEnd(e.target.value); }} className="mt-2 min-h-12 w-full rounded-2xl border border-stone bg-canvas px-3 text-base font-normal tracking-normal text-ink normal-case" />
+            <label className="mt-4 block text-xs font-medium tracking-[0.18em] text-muted uppercase">
+              Another city
+              <input value={custom} onChange={(e) => void search(e.target.value)} placeholder="Pune, Kochi, Rishikesh…" className="mt-2 min-h-12 w-full rounded-full border border-stone bg-canvas px-5 text-base font-normal tracking-normal text-ink normal-case outline-none focus:border-ink" />
             </label>
-            <label className="text-xs font-medium tracking-[0.18em] text-muted uppercase">
-              To
-              <input type="date" value={end} min={start} max={addDays(start, MAX_TRIP_DAYS - 1)} onChange={(e) => setEnd(e.target.value)} className="mt-2 min-h-12 w-full rounded-2xl border border-stone bg-canvas px-3 text-base font-normal tracking-normal text-ink normal-case" />
-            </label>
-          </div>
-          <p className="mt-2 text-xs text-muted">Up to {MAX_TRIP_DAYS} days. Packing for {place.name}.</p>
-          <button type="button" onClick={() => void plan()} disabled={busy} className="mt-4 min-h-12 w-full rounded-full bg-ink text-sm font-medium tracking-wide text-canvas disabled:opacity-60">
-            {busy ? 'Reading the sky…' : 'Pack my capsule'}
-          </button>
-        </section>
-      )}
+            {found.length > 0 && (
+              <ul className="mt-2 divide-y divide-stone rounded-2xl border border-stone bg-canvas">
+                {found.map((c) => (
+                  <li key={`${c.latitude},${c.longitude}`}>
+                    <button type="button" onClick={() => { setPlace(c); setFound([]); setCustom(''); }} className="min-h-11 w-full px-4 text-left text-sm">
+                      {c.name}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <label className="text-xs font-medium tracking-[0.18em] text-muted uppercase">
+                From
+                <input type="date" value={start} onChange={(e) => { setStart(e.target.value); if (e.target.value > end) setEnd(e.target.value); }} className="mt-2 min-h-12 w-full rounded-2xl border border-stone bg-canvas px-3 text-base font-normal tracking-normal text-ink normal-case" />
+              </label>
+              <label className="text-xs font-medium tracking-[0.18em] text-muted uppercase">
+                To
+                <input type="date" value={end} min={start} max={addDays(start, MAX_TRIP_DAYS - 1)} onChange={(e) => setEnd(e.target.value)} className="mt-2 min-h-12 w-full rounded-2xl border border-stone bg-canvas px-3 text-base font-normal tracking-normal text-ink normal-case" />
+              </label>
+            </div>
+            <p className="mt-2 text-xs text-muted">Up to {MAX_TRIP_DAYS} days. Packing for {place.name}.</p>
+            <button type="button" onClick={() => void plan()} disabled={busy} className="mt-4 min-h-12 w-full rounded-full bg-ink text-sm font-medium tracking-wide text-canvas disabled:opacity-60">
+              {busy ? 'Reading the sky…' : 'Pack my capsule'}
+            </button>
+          </section>
+        )}
+      </div>
 
       {message && (
         <p role="alert" className="mt-4 text-sm text-terracotta">
@@ -211,7 +210,7 @@ export function TripsView({ userId, closet, tone }: { userId: string; closet: Cl
           </header>
 
           <section aria-label="Forecast">
-            <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+            <ul className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
               {working.days.map((d) => (
                 <li key={d.date} className="w-24 shrink-0 rounded-2xl border border-stone bg-card p-3 text-center text-sm">
                   <p className="text-xs text-muted">{shortDate(d.date)}</p>

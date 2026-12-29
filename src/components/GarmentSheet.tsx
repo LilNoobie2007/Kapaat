@@ -1,9 +1,11 @@
 /**
- * Garment detail bottom sheet: view, edit, toggle laundry and delete one piece.
- * Depends on React, the form logic, the cached-image hook and the taxonomy.
+ * Garment detail bottom sheet: view, edit, toggle laundry and delete one piece,
+ * with swipe-down dismissal on touch devices.
+ * Depends on React, the form logic, the cached-image hook, swipe hook and taxonomy.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useCachedImage } from '../hooks/useCachedImage';
+import { useSheetSwipe } from '../hooks/useSwipe';
 import {
   MAX_TAGS,
   OCCASION_PRESETS,
@@ -339,6 +341,7 @@ export function GarmentSheet({
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const swipe = useSheetSwipe(() => ref.current?.close());
   const open = garment !== null;
   // The last piece shown, kept so the sheet's contents don't vanish mid-dismiss.
   const [shown, setShown] = useState<Garment | null>(garment);
@@ -349,8 +352,6 @@ export function GarmentSheet({
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
-    // The same dialog element is reused for every piece; start each one at the top, or a
-    // sheet scrolled down to its Save button would reopen with the photograph out of view.
     if (open) dialog.scrollTop = 0;
     if (!open && dialog.open) dialog.close();
   }, [open, live?.id]);
@@ -364,6 +365,8 @@ export function GarmentSheet({
       onClick={(event) => {
         if (event.target === event.currentTarget) event.currentTarget.close();
       }}
+      style={swipe.dragY > 0 ? { transform: `translateY(${swipe.dragY}px)` } : undefined}
+      {...swipe.handlers}
     >
       {open && live && (
         <SheetBody

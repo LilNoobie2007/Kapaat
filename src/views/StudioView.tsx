@@ -36,7 +36,7 @@ export function StudioView({ queue }: { queue: ImportQueueApi }) {
         <p className="-mt-3 mb-4 text-sm text-muted">Your studio will be ready when you add a photograph.</p>
       )}
 
-      <section className="rounded-3xl border border-stone bg-card px-6 py-10 text-center">
+      <section data-tour="studio-picker" className="rounded-3xl border border-stone bg-card px-6 py-10 text-center">
         <h2 className="font-serif text-2xl font-medium tracking-wide">
           {queue.items.length === 0 ? 'Bring in your pieces' : 'Add more pieces'}
         </h2>

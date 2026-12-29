@@ -1,8 +1,8 @@
 /**
- * Today tab: the Morning 10-Second Concierge. Greeting, live weather, one considered look,
- * "Wear This", a haptic "Shuffle", Style This Piece mode, the multilingual concierge bar,
- * the stylist's note, Repeat Guard, the Dust-Off nudge and the flat-lay share button.
- * Depends on the stylist engine and copy, closet/weather/wear state, LookCard and shared UI.
+ * Today tab: the Morning 10-Second Concierge. Greeting, live weather, notification bell,
+ * one considered look with swipe-to-shuffle, "Wear This", Style This Piece mode,
+ * the multilingual concierge bar, the stylist's note, Repeat Guard, Dust-Off nudge
+ * and the flat-lay share button.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ConciergeBar } from '../components/ConciergeBar';
@@ -35,16 +35,14 @@ import { categoryLabel, type SocialGroup } from '../types/taxonomy';
  * @param props - Component props.
  * @param props.profile - The signed-in member.
  * @param props.closet - Closet state.
- * @param props.weather - Mumbai weather state.
+ * @param props.weather - Live weather state.
  * @param props.wearLog - Wear history and actions.
  * @param props.lockedId - Garment chosen in Style This Piece, or null.
  * @param props.onClearLock - Leaves Style This Piece mode.
  * @param props.onStylePiece - Starts Style This Piece for a garment id.
+ * @param props.unreadCount - Unread atelier notifications count.
+ * @param props.onOpenNotifications - Opens the Atelier Notes sheet.
  * @returns Greeting, weather pill, look card, actions and the footer.
- * @remarks The ranking is computed from history before today, so logging a look never
- * changes the look on screen. Shuffle walks the ranked list (twelve looks, or three in
- * Style This Piece mode) and wraps around. When every piece of the shown look was worn
- * today the card shows "Worn today" with Undo.
  */
 export function TodayView({
   profile,
@@ -54,6 +52,8 @@ export function TodayView({
   lockedId,
   onClearLock,
   onStylePiece,
+  unreadCount = 0,
+  onOpenNotifications,
 }: {
   profile: Profile;
   closet: ClosetApi;
@@ -62,6 +62,8 @@ export function TodayView({
   lockedId: string | null;
   onClearLock: () => void;
   onStylePiece: (id: string) => void;
+  unreadCount?: number;
+  onOpenNotifications?: () => void;
 }) {
   const tone = profile.tone;
   const labels = conciergeLabels(tone);
@@ -123,7 +125,6 @@ export function TodayView({
   const gem = useMemo(() => {
     const hidden = readDismissed(store, today);
     return findForgottenGems(garments, wearLog.rows, today).find((g) => !hidden.has(g.garment.id)) ?? null;
-    // `store` is stable for the page's life; `dismissTick` re-reads after a dismissal.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [garments, wearLog.rows, today, dismissTick]);
   const gemIdeas = useMemo(
@@ -224,7 +225,28 @@ export function TodayView({
     setSharing(outcome === 'downloaded' ? retention.saved : '');
   };
 
-  const header = <ViewHeader eyebrow={dateLine} title={greeting(tone, name, mumbaiHour(now))} />;
+  const bell = onOpenNotifications ? (
+    <button
+      type="button"
+      data-tour="notification-bell"
+      onClick={() => {
+        haptic(8);
+        onOpenNotifications();
+      }}
+      aria-label={unreadCount > 0 ? `Atelier Notes, ${unreadCount} unread` : 'Atelier Notes'}
+      className="relative grid size-11 place-items-center rounded-full border border-stone bg-card text-ink"
+    >
+      <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M15 17H5l1.4-1.4A2 2 0 0 0 7 14.2V10a5 5 0 0 1 10 0v4.2a2 2 0 0 0 .6 1.4L19 17h-4Z" />
+        <path d="M9.5 17a2.5 2.5 0 0 0 5 0" />
+      </svg>
+      {unreadCount > 0 && (
+        <span aria-hidden="true" className="absolute top-2 right-2 size-2.5 rounded-full border border-card bg-terracotta" />
+      )}
+    </button>
+  ) : undefined;
+
+  const header = <ViewHeader eyebrow={dateLine} title={greeting(tone, name, mumbaiHour(now))} action={bell} />;
   const pill =
     weather.status === 'ready' && weather.forecast ? (
       <p className="mb-3 inline-flex flex-wrap items-center gap-x-3 rounded-full border border-stone bg-card px-4 py-2 text-sm">
@@ -307,7 +329,7 @@ export function TodayView({
             </button>
           </div>
         )}
-        <LookCard items={look.items} />
+        <LookCard items={look.items} onShuffle={shuffle} canShuffle={outfits.length > 1} />
         {message && (
           <p role="alert" className="mt-4 text-sm text-terracotta">
             {message}
@@ -385,9 +407,11 @@ export function TodayView({
   return (
     <>
       {header}
-      {pill}
-      {headline && <p className="mb-6 font-serif text-xl leading-snug italic">{headline}</p>}
-      {garments.length > 0 && <ConciergeBar tone={tone} reply={reply} onSubmit={heard} />}
+      <div data-tour="today-weather">
+        {pill}
+        {headline && <p className="mb-6 font-serif text-xl leading-snug italic">{headline}</p>}
+        {garments.length > 0 && <ConciergeBar tone={tone} reply={reply} onSubmit={heard} />}
+      </div>
       {body}
       {gem && !lockedId && !wish && (
         <div className="mt-8">

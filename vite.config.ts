@@ -12,7 +12,7 @@ import { defineConfig } from 'vitest/config';
  *
  * @returns The resolved Vite configuration object.
  * @remarks Google Fonts are runtime-cached so typography survives offline launches
- * after the first online visit.
+ * after the first online visit. `push-sw.js` handles background Web Push events.
  */
 export default defineConfig({
   plugins: [
@@ -20,7 +20,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['apple-touch-icon.png', 'icon.svg'],
+      includeAssets: ['apple-touch-icon.png', 'icon.svg', 'push-sw.js'],
       manifest: {
         id: '/',
         name: 'Kapaat · Your Private Atelier',
@@ -40,6 +40,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        importScripts: ['/push-sw.js'],
         // The ONNX runtime .wasm is ~27 MB: precaching it would make every phone download it on
         // first install, even if the member never opens the Studio. It is cached on first use below.
         globIgnores: ['**/*.wasm'],
