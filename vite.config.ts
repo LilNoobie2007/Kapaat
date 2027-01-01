@@ -20,7 +20,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['apple-touch-icon.png', 'icon.svg', 'push-sw.js'],
+      includeAssets: ['apple-touch-icon.png', 'icon.svg'],
       manifest: {
         id: '/',
         name: 'Kapaat · Your Private Atelier',
@@ -40,7 +40,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        importScripts: ['/push-sw.js'],
+        importScripts: ['push-sw.js'],
         // The ONNX runtime .wasm is ~27 MB: precaching it would make every phone download it on
         // first install, even if the member never opens the Studio. It is cached on first use below.
         globIgnores: ['**/*.wasm'],

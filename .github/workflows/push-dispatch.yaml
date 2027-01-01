@@ -21,7 +21,7 @@ jobs:
           node-version: 24
 
       - name: Install web-push for dispatch
-        run: npm install --no-save web-push
+        run: npm install --no-save web-push@3.6.7
 
       - name: Send Kapaat notifications
         env:

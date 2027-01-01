@@ -321,9 +321,28 @@ function urlBase64ToArrayBuffer(base64String: string): ArrayBuffer {
  * @returns True when a push subscription is active and stored.
  * @remarks Requires `VITE_VAPID_PUBLIC_KEY` in `.env` / Vercel environment variables.
  */
+/** Compares two ArrayBuffers byte-for-byte to detect a rotated VAPID key. */
+
+function sameServerKey(existing: ArrayBuffer | null, expected: ArrayBuffer): boolean {
+  if (!existing) return false;
+  const a = new Uint8Array(existing);
+  const b = new Uint8Array(expected);
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+/**
+ * ...keep your existing subscribeWebPush description here...
+ * @param userId - Signed-in member id.
+ * @returns True when a push subscription is active and stored.
+ * @remarks Requires `VITE_VAPID_PUBLIC_KEY` in `.env` / Vercel environment variables.
+ */
 export async function subscribeWebPush(userId: string): Promise<boolean> {
   const db = dbClient();
-  const vapidKey = import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined;
+  const vapidKey = ((import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined) ?? '').trim();
   if (
     !db ||
     !vapidKey ||
@@ -336,11 +355,16 @@ export async function subscribeWebPush(userId: string): Promise<boolean> {
 
   try {
     const registration = await navigator.serviceWorker.ready;
+    const appKey = urlBase64ToArrayBuffer(vapidKey);
     let subscription = await registration.pushManager.getSubscription();
+    if (subscription && !sameServerKey(subscription.options.applicationServerKey, appKey)) {
+      await subscription.unsubscribe().catch(() => undefined);
+      subscription = null;
+    }
     if (!subscription) {
       subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToArrayBuffer(vapidKey),
+        applicationServerKey: appKey,
       });
     }
     const json = subscription.toJSON();
