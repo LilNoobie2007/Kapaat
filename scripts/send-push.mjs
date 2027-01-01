@@ -106,7 +106,8 @@ async function sbFetch(path, options = {}) {
     const text = await res.text();
     throw new Error(`Supabase ${path} failed (${res.status}): ${text}`);
   }
-  return res.status === 204 ? null : res.json();
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
 }
 
 async function getMumbaiRainChance() {
